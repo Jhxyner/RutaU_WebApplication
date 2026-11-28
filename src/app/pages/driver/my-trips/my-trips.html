@@ -30,7 +30,16 @@
         @for (r of pending(t); track r.id) {
           <div class="req">
             <span class="avatar warm">{{ initials(r.passengerName) }}</span>
-            <div class="grow"><strong>{{ r.passengerName }}</strong><small>{{ 'Sube en' | t }} {{ r.pickupPoint ?? ('el origen' | t) }}</small></div>
+            <div class="grow">
+              <strong>{{ r.passengerName }}</strong>
+              @if (profiles()[r.passengerId]; as p) {
+                <small class="rep">
+                  ★ @if (p.totalRatings > 0) { <b>{{ p.averageRating | number: '1.1-1' }}</b> } @else { {{ 'Sin calificaciones todavía' | t }} }
+                  · {{ p.totalRatings }} {{ 'calificaciones' | t }} · {{ p.completedTrips }} {{ 'viajes realizados' | t }}
+                </small>
+              }
+              <small>{{ 'Sube en' | t }} {{ r.pickupPoint ?? ('el origen' | t) }}</small>
+            </div>
             <button mat-stroked-button (click)="reject(r)">{{ 'Rechazar' | t }}</button>
             <button mat-flat-button (click)="accept(r)">{{ 'Aceptar' | t }}</button>
           </div>
@@ -41,7 +50,13 @@
         @for (r of accepted(t); track r.id) {
           <div class="req">
             <span class="avatar">{{ initials(r.passengerName) }}</span>
-            <div class="grow"><strong>{{ r.passengerName }}</strong><small>{{ 'Sube en' | t }} {{ r.pickupPoint ?? ('el origen' | t) }}</small></div>
+            <div class="grow">
+              <strong>{{ r.passengerName }}</strong>
+              @if (profiles()[r.passengerId]; as p) {
+                <small class="rep">★ @if (p.totalRatings > 0) { <b>{{ p.averageRating | number: '1.1-1' }}</b> } @else { {{ 'Sin calificaciones todavía' | t }} } · {{ p.totalRatings }} {{ 'calificaciones' | t }}</small>
+              }
+              <small>{{ 'Sube en' | t }} {{ r.pickupPoint ?? ('el origen' | t) }}</small>
+            </div>
           </div>
         }
       }

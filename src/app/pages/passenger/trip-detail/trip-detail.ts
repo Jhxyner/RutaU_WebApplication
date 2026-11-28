@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DecimalPipe, Location } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -35,6 +35,7 @@ export class TripDetail {
   private readonly users = inject(UserService);
   private readonly requests = inject(SeatRequestService);
   private readonly reports = inject(ReportService);
+  private readonly location = inject(Location);
 
   readonly trip = signal<Trip | null>(null);
   readonly profile = signal<PublicProfile | null>(null);
@@ -70,6 +71,12 @@ export class TripDetail {
         this.router.navigate(['/pasajero/viajes']);
       },
     });
+  }
+
+  /** Vuelve a la pantalla anterior (búsqueda, mis viajes…); si se abrió directo, va a la búsqueda. */
+  back() {
+    if (window.history.length > 1) this.location.back();
+    else this.router.navigate(['/pasajero/viajes']);
   }
 
   pick(stopId: number | null) {

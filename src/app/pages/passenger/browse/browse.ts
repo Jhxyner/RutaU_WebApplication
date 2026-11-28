@@ -9,6 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Trip } from '../../../core/model/trip.model';
+import { AuthService } from '../../../core/services/auth.service';
 import { TripService } from '../../../core/services/trip.service';
 import { TripCard } from '../../../shared/trip-card';
 import { TPipe, currentLang, tr } from '../../../core/i18n';
@@ -23,6 +24,7 @@ import { TPipe, currentLang, tr } from '../../../core/i18n';
 export class Browse {
   private readonly fb = inject(FormBuilder);
   private readonly trips = inject(TripService);
+  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
   private readonly intl = inject(MatPaginatorIntl);
@@ -78,8 +80,10 @@ export class Browse {
       })
       .subscribe({
         next: (r) => {
-          this.results.set(r.results);
-          this.alternatives.set(r.alternatives ?? []);
+          // Los viajes que publiqué yo no aparecen aquí: no puedo pedirme un asiento a mí mismo.
+          const me = this.auth.user()?.id;
+          this.results.set(r.results.filter((t) => t.driverId !== me));
+          this.alternatives.set((r.alternatives ?? []).filter((t) => t.driverId !== me));
           this.pageIndex.set(0);
           this.loading.set(false);
         },
