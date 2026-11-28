@@ -50,13 +50,17 @@
 
       <h2>{{ 'Fecha y cupos' | t }}</h2>
       <div class="row">
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" floatLabel="always">
           <mat-label>{{ 'Fecha' | t }}</mat-label>
-          <input matInput type="date" formControlName="date" [min]="today" />
+          <input matInput [matDatepicker]="dp" [min]="today" formControlName="date" readonly (click)="dp.open()" [placeholder]="'Elige una fecha' | t" />
+          <mat-datepicker-toggle matIconSuffix [for]="dp" />
+          <mat-datepicker #dp />
+          @if (form.controls.date.invalid) { <mat-error>{{ 'La fecha es obligatoria' | t }}</mat-error> }
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" floatLabel="always">
           <mat-label>{{ 'Hora de salida' | t }}</mat-label>
           <input matInput type="time" formControlName="time" />
+          @if (form.controls.time.invalid) { <mat-error>{{ 'La hora es obligatoria' | t }}</mat-error> }
         </mat-form-field>
       </div>
       <div class="row">
@@ -88,7 +92,7 @@
       <h2>{{ 'Resumen' | t }}</h2>
       <dl class="sum">
         <dt>{{ 'Ruta' | t }}</dt><dd>{{ draft().origin || '—' }} → {{ draft().destination || '—' }}</dd>
-        <dt>{{ 'Salida' | t }}</dt><dd>{{ draft().date || '—' }} {{ draft().time }}</dd>
+        <dt>{{ 'Salida' | t }}</dt><dd>{{ previewDate() }} {{ draft().time }}</dd>
         <dt>{{ 'Asientos' | t }}</dt><dd>{{ draft().seats }}</dd>
         <dt>{{ 'Precio' | t }}</dt><dd>S/ {{ draft().pricePerSeat | number: '1.2-2' }}</dd>
         <dt>{{ 'Paradas' | t }}</dt><dd>{{ draft().stops.length }}</dd>

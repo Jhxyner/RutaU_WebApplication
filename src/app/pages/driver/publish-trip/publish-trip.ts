@@ -5,7 +5,9 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
+import { DateAdapter, provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MAT_FORM_FIELD_DEFAULT_OPTIONS, MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -16,12 +18,14 @@ import { Vehicle } from '../../../core/model/vehicle.model';
 import { StatsService } from '../../../core/services/stats.service';
 import { TripService } from '../../../core/services/trip.service';
 import { VehicleService } from '../../../core/services/vehicle.service';
-import { toIsoLocal } from '../../../core/util';
-import { TPipe, tr } from '../../../core/i18n';
+import { fmtDate, toIsoLocal } from '../../../core/util';
+import { TPipe, currentLang, tr } from '../../../core/i18n';
 
 @Component({
   selector: 'app-publish-trip',
-  imports: [TPipe, DecimalPipe, ReactiveFormsModule, RouterLink, MatCardModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatIconModule],
+  imports: [TPipe, DecimalPipe, ReactiveFormsModule, RouterLink, MatCardModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatIconModule, MatDatepickerModule],
+  /* 'fixed': cada campo reserva su espacio para el mensaje de error y no se monta sobre el siguiente. */
+  providers: [provideNativeDateAdapter(), { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { appearance: 'outline', subscriptSizing: 'fixed' } }],
   templateUrl: './publish-trip.html',
   styleUrl: './publish-trip.css',
 })
@@ -42,7 +46,7 @@ export class PublishTrip {
     origin: ['', [Validators.required, Validators.maxLength(150)]],
     destination: ['', [Validators.required, Validators.maxLength(150)]],
     zone: ['', [Validators.required, Validators.maxLength(100)]],
-    date: ['', Validators.required],
+    date: [null as Date | null, Validators.required],
     time: ['', Validators.required],
     seats: [3, [Validators.required, Validators.min(1)]],
     pricePerSeat: [5, [Validators.required, Validators.min(0)]],
@@ -55,9 +59,22 @@ export class PublishTrip {
   });
   readonly maxSeats = computed(() => this.vehicle()?.capacity ?? 8);
   readonly maxHourDemand = computed(() => Math.max(1, ...(this.comparison()?.slots ?? []).map((s) => Math.max(s.seatRequests, s.seatsOffered))));
-  readonly today = new Date().toISOString().slice(0, 10);
+  /** Hoy a las 00:00: el calendario no deja elegir días pasados. */
+  readonly today = (() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  })();
+  /** Fecha elegida en el calendario, escrita para el resumen lateral ("lun 3 nov"). */
+  readonly previewDate = computed(() => {
+    const d = this.draft().date;
+    return d ? fmtDate(`${this.ymd(d)}T00:00:00`) : '—';
+  });
 
   constructor() {
+    // El calendario usa el idioma elegido en la app.
+    inject(DateAdapter<Date>).setLocale(currentLang() === 'en' ? 'en-US' : 'es-PE');
+
     this.vehicles.findMine().subscribe({
       next: (v) => {
         this.vehicle.set(v);
@@ -73,6 +90,13 @@ export class PublishTrip {
     this.form.controls.zone.valueChanges.pipe(takeUntilDestroyed()).subscribe((z) => {
       if (z.trim().length >= 3 || z.trim() === '') this.loadStats(z.trim());
     });
+  }
+
+  /** Date -> "2026-11-05" con el día local (no UTC, para que no se corra un día). */
+  private ymd(d: Date) {
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${d.getFullYear()}-${m}-${day}`;
   }
 
   private newStop() {
@@ -114,7 +138,7 @@ export class PublishTrip {
         origin: v.origin.trim(),
         destination: v.destination.trim(),
         zone: v.zone.trim(),
-        departureTime: toIsoLocal(v.date, v.time),
+        departureTime: toIsoLocal(this.ymd(v.date!), v.time),
         seats: v.seats,
         pricePerSeat: v.pricePerSeat,
         stops: v.stops as TripStopBody[],
