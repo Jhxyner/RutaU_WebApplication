@@ -1,3 +1,8 @@
+.back { margin: 0 0 4px -8px; }
+.rep { display: flex; align-items: center; gap: 12px; background: var(--warning-soft); border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; }
+.rep__star { font-size: 26px; color: var(--sun); line-height: 1; }
+.rep b { font: 800 20px var(--font-title); }
+.rep small { display: block; color: var(--muted); font-size: 13px; }
 .crumbs { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
 .crumbs a { font-weight: 700; text-decoration: none; }
 .box { padding: 24px; }
