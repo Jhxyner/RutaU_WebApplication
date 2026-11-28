@@ -1,5 +1,5 @@
 .filters { padding: 20px; margin-bottom: 8px; }
-.fields { display: grid; grid-template-columns: 1fr 1fr 180px auto; gap: 12px; align-items: start; }
+.fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 190px auto; gap: 12px; align-items: start; }
 .fields button { height: 56px; padding: 0 28px; }
 .chips { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
 .lbl { font-weight: 700; font-size: 13px; color: var(--muted); }
