@@ -1,0 +1,84 @@
+<div class="head">
+  <div>
+    <h1>{{ 'Asistente IA' | t }}</h1>
+    <p class="sub">{{ 'Pregunta o pide lo que necesitas en lenguaje natural.' | t }}</p>
+  </div>
+  @if (messages().length > 0) {
+    <button mat-stroked-button type="button" (click)="newChat()"><mat-icon>refresh</mat-icon> {{ 'Nueva conversación' | t }}</button>
+  }
+</div>
+
+<div class="cols">
+  <mat-card class="chat">
+    <div class="log" #log aria-live="polite">
+      @if (messages().length === 0) {
+        <div class="hello">
+          <span class="bot big"><mat-icon>smart_toy</mat-icon></span>
+          <h2>{{ '¡Hola! Soy el asistente de RutaU.' | t }}</h2>
+          <p>{{ 'Elige una sugerencia o escribe tu mensaje.' | t }}</p>
+          <div class="chips">
+            @for (c of caps(); track c.title) {
+              <button type="button" class="chip" (click)="ask(c)">{{ c.example | t }}</button>
+            }
+          </div>
+        </div>
+      }
+
+      @for (m of messages(); track $index; let i = $index) {
+        <div class="msg" [class.me]="m.from === 'user'">
+          @if (m.from === 'agent') { <span class="bot"><mat-icon>smart_toy</mat-icon></span> }
+          <div class="bubble" [class.error]="m.error">
+            <p>{{ m.text }}</p>
+
+            @if (m.trips && m.trips.length > 0) {
+              <div class="trips">
+                @for (t of m.trips; track t.id) {
+                  <a class="trip" [routerLink]="['/pasajero/viajes', t.id]">
+                    <strong>{{ t.origin }} → {{ t.destination }}</strong>
+                    <small>{{ t.departure }} · {{ t.driverName }}</small>
+                    <small>{{ t.availableSeats }} {{ 'asientos' | t }} · <b>S/ {{ t.pricePerSeat | number: '1.2-2' }}</b></small>
+                  </a>
+                }
+              </div>
+            }
+
+            @if (m.action; as a) {
+              <div class="action" [class.done]="a.status === 'DONE'" [class.bad]="a.status === 'ERROR' || a.status === 'NOT_FOUND'">
+                <span class="tag">{{ statusLabel(a.status) | t }}</span>
+                @if (a.detail) { <small>{{ a.detail }}</small> }
+              </div>
+              @if (canAnswer(m, i)) {
+                <div class="confirm">
+                  <button mat-stroked-button type="button" (click)="answer(i, false)">{{ 'Cancelar' | t }}</button>
+                  <button mat-flat-button type="button" (click)="answer(i, true)">{{ 'Confirmar' | t }}</button>
+                </div>
+              }
+            }
+          </div>
+        </div>
+      }
+
+      @if (sending()) {
+        <div class="msg"><span class="bot"><mat-icon>smart_toy</mat-icon></span><div class="bubble typing"><i></i><i></i><i></i></div></div>
+      }
+    </div>
+
+    <form class="composer" [formGroup]="form" (ngSubmit)="send()">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <input matInput formControlName="message" maxlength="1000" autocomplete="off" [placeholder]="'Escribe tu mensaje…' | t" />
+      </mat-form-field>
+      <button mat-flat-button type="submit" [disabled]="form.invalid || sending()" [attr.aria-label]="'Enviar' | t"><mat-icon>send</mat-icon></button>
+    </form>
+  </mat-card>
+
+  <mat-card class="help">
+    <h2>{{ '¿Qué puedo hacer por ti?' | t }}</h2>
+    @for (c of caps(); track c.title) {
+      <button type="button" class="cap" (click)="ask(c)">
+        <mat-icon>{{ c.icon }}</mat-icon>
+        <span><b>{{ c.title | t }}</b><small>{{ c.example | t }}</small></span>
+      </button>
+    }
+    <p class="note">{{ 'Las acciones (publicar o responder solicitudes) siempre te piden confirmación antes de ejecutarse.' | t }}</p>
+  </mat-card>
+</div>
