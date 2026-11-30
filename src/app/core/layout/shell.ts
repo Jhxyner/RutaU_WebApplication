@@ -7,6 +7,7 @@ import { interval } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 import { LanguageService } from '../services/language.service';
 import { NotificationService } from '../services/notification.service';
+import { AgentService } from '../services/agent.service';
 import { initials } from '../util';
 import { TPipe } from '../i18n';
 
@@ -20,11 +21,13 @@ const USER_LINKS: NavLink[] = [
   { path: '/conductor/vehiculo', label: 'Mi vehículo', icon: 'vpn_key' },
   { path: '/cuenta/historial', label: 'Historial', icon: 'history' },
   { path: '/cuenta/notificaciones', label: 'Notificaciones', icon: 'notifications_none' },
+  { path: '/cuenta/asistente', label: 'Asistente IA', icon: 'smart_toy' },
 ];
 
 const ADMIN_LINKS: NavLink[] = [
   { path: '/admin/reportes', label: 'Reportes de demanda', icon: 'bar_chart' },
   { path: '/admin/moderacion', label: 'Moderación', icon: 'gavel' },
+  { path: '/cuenta/asistente', label: 'Asistente IA', icon: 'smart_toy' },
 ];
 
 /** Estructura de las pantallas con sesión: encabezado, menú lateral según el rol, contenido y pie. */
@@ -39,6 +42,7 @@ export class Shell {
   protected readonly lang = inject(LanguageService);
   protected readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
+  private readonly agent = inject(AgentService);   // US21-US24: para borrar el chat al cerrar sesión
 
   protected readonly menuOpen = signal(false);
   protected readonly links = computed(() => (this.auth.isAdmin() ? ADMIN_LINKS : USER_LINKS));
@@ -53,6 +57,7 @@ export class Shell {
   }
 
   logout() {
+    this.agent.messages.set([]);   // el siguiente usuario no ve la conversación anterior
     this.auth.logout();
     this.router.navigate(['/login']);
   }
