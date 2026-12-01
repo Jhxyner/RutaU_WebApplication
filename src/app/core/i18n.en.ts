@@ -302,4 +302,13 @@ export const EN: Record<string, string> = {
   "Publica un viaje de Surco a la UPC mañana a las 7am con 3 asientos a 5 soles": "Publish a trip from Surco to UPC tomorrow at 7am with 3 seats at 5 soles",
   "¿Qué solicitudes tengo pendientes?": "Which requests do I have pending?",
   "¿Qué horarios tienen más demanda en la universidad?": "Which times have the most demand at the university?",
+  "Hablar": "Speak",
+  "Detener y enviar": "Stop and send",
+  "Grabando… pulsa el botón para enviar": "Recording… press the button to send",
+  "Escuchar": "Listen",
+  "No se pudo usar el micrófono. Revisa los permisos del navegador.": "Could not use the microphone. Check your browser permissions.",
+  "Pulsa el micrófono para hablar. Las acciones (publicar o responder solicitudes) siempre te piden confirmación antes de ejecutarse.": "Press the microphone to speak. Actions (publishing or answering requests) always ask for your confirmation first.",
+  "Mensaje de voz…": "Voice message…",
+  "Mensaje de voz": "Voice message",
+  "Elige una sugerencia, escribe tu mensaje o pulsa el micrófono para hablar.": "Pick a suggestion, type your message or press the microphone to speak.",
 };

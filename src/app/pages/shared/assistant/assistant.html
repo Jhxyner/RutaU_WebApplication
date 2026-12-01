@@ -15,7 +15,7 @@
         <div class="hello">
           <span class="bot big"><mat-icon>smart_toy</mat-icon></span>
           <h2>{{ '¡Hola! Soy el asistente de RutaU.' | t }}</h2>
-          <p>{{ 'Elige una sugerencia o escribe tu mensaje.' | t }}</p>
+          <p>{{ 'Elige una sugerencia, escribe tu mensaje o pulsa el micrófono para hablar.' | t }}</p>
           <div class="chips">
             @for (c of caps(); track c.title) {
               <button type="button" class="chip" (click)="ask(c)">{{ c.example | t }}</button>
@@ -27,8 +27,11 @@
       @for (m of messages(); track $index; let i = $index) {
         <div class="msg" [class.me]="m.from === 'user'">
           @if (m.from === 'agent') { <span class="bot"><mat-icon>smart_toy</mat-icon></span> }
-          <div class="bubble" [class.error]="m.error">
-            <p>{{ m.text }}</p>
+          <div class="bubble" [class.error]="m.error" [class.pending]="m.pending">
+            <p>@if (m.voice) { <mat-icon class="vicon">mic</mat-icon> }{{ m.text }}</p>
+            @if (m.audio) {
+              <button type="button" class="play" (click)="play(m.audio)"><mat-icon>volume_up</mat-icon> {{ 'Escuchar' | t }}</button>
+            }
 
             @if (m.trips && m.trips.length > 0) {
               <div class="trips">
@@ -65,9 +68,16 @@
 
     <form class="composer" [formGroup]="form" (ngSubmit)="send()">
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <input matInput formControlName="message" maxlength="1000" autocomplete="off" [placeholder]="'Escribe tu mensaje…' | t" />
+        <input matInput formControlName="message" maxlength="1000" autocomplete="off"
+               [placeholder]="(recording() ? 'Grabando… pulsa el botón para enviar' : 'Escribe tu mensaje…') | t" />
       </mat-form-field>
-      <button mat-flat-button type="submit" [disabled]="form.invalid || sending()" [attr.aria-label]="'Enviar' | t"><mat-icon>send</mat-icon></button>
+      <button type="button" class="round mic" [class.rec]="recording()" (click)="toggleMic()" [disabled]="sending()"
+              [attr.aria-label]="(recording() ? 'Detener y enviar' : 'Hablar') | t" [attr.aria-pressed]="recording()">
+        <mat-icon>{{ recording() ? 'stop' : 'mic' }}</mat-icon>
+      </button>
+      <button type="submit" class="round send" [disabled]="form.invalid || sending() || recording()" [attr.aria-label]="'Enviar' | t">
+        <mat-icon>send</mat-icon>
+      </button>
     </form>
   </mat-card>
 
@@ -79,6 +89,6 @@
         <span><b>{{ c.title | t }}</b><small>{{ c.example | t }}</small></span>
       </button>
     }
-    <p class="note">{{ 'Las acciones (publicar o responder solicitudes) siempre te piden confirmación antes de ejecutarse.' | t }}</p>
+    <p class="note">{{ 'Pulsa el micrófono para hablar. Las acciones (publicar o responder solicitudes) siempre te piden confirmación antes de ejecutarse.' | t }}</p>
   </mat-card>
 </div>
