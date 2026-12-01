@@ -1,0 +1,12 @@
+[build]
+  command = "npm ci && sed -i \"s#http://localhost:8081/api#${API_URL}#g\" src/environments/environment.ts && npx ng build"
+  publish = "dist/rutau-web/browser"
+
+[build.environment]
+  NODE_VERSION = "22"
+  API_URL = "https://rutau-api.onrender.com/api"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
