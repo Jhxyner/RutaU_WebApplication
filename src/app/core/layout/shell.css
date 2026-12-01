@@ -43,3 +43,6 @@
   .side.open { display: flex; }
   .content { padding: 20px 16px; }
 }
+
+.fab { display: none; position: fixed; right: 20px; bottom: 20px; width: 56px; height: 56px; border-radius: 50%; background: var(--primary); color: #fff; place-items: center; box-shadow: 0 6px 16px rgb(0 0 0 / 0.2); z-index: 20; }
+@media (max-width: 900px) { .fab { display: grid; } }

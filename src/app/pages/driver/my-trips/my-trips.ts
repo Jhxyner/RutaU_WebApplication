@@ -5,11 +5,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
 import { SeatRequest } from '../../../core/model/seat-request.model';
 import { Trip } from '../../../core/model/trip.model';
+import { PublicProfile } from '../../../core/model/user.model';
 import { SeatRequestService } from '../../../core/services/seat-request.service';
 import { TripService } from '../../../core/services/trip.service';
+import { UserService } from '../../../core/services/user.service';
 import { fmtDate, fmtTime, initials } from '../../../core/util';
 import { CancelDialog } from '../../../shared/cancel-dialog';
 import { StatusBadge } from '../../../shared/status-badge';
@@ -27,6 +29,7 @@ type Role = 'driver' | 'passenger';
 export class MyTrips {
   private readonly tripsApi = inject(TripService);
   private readonly requestsApi = inject(SeatRequestService);
+  private readonly users = inject(UserService);
   private readonly dialog = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
   private readonly router = inject(Router);
@@ -37,6 +40,8 @@ export class MyTrips {
   readonly requests = signal<Record<number, SeatRequest[]>>({});
   /** Viajes donde participo como pasajero (solicitudes aceptadas/completadas). */
   readonly asPassenger = signal<SeatRequest[]>([]);
+  /** Reputación de cada pasajero que pidió asiento (passengerId → perfil público). */
+  readonly profiles = signal<Record<number, PublicProfile>>({});
 
   readonly active = computed(() => this.trips().filter((t) => t.status === 'SCHEDULED' || t.status === 'FULL'));
   readonly closed = computed(() =>
@@ -69,7 +74,21 @@ export class MyTrips {
         const map: Record<number, SeatRequest[]> = {};
         active.forEach((t, i) => (map[t.id] = all[i]));
         this.requests.set(map);
+        this.loadProfiles(all.flat());
       });
+    });
+  }
+
+  /** Trae la reputación de los pasajeros para que el conductor la vea antes de aceptar. */
+  private loadProfiles(reqs: SeatRequest[]) {
+    const ids = [...new Set(reqs.map((r) => r.passengerId))].filter((id) => !this.profiles()[id]);
+    if (ids.length === 0) return;
+    forkJoin(ids.map((id) => this.users.publicProfile(id).pipe(catchError(() => of(null))))).subscribe((list) => {
+      const next = { ...this.profiles() };
+      list.forEach((p, i) => {
+        if (p) next[ids[i]] = p;
+      });
+      this.profiles.set(next);
     });
   }
 

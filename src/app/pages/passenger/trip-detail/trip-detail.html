@@ -1,4 +1,5 @@
 @if (trip(); as t) {
+  <button mat-button type="button" class="back" (click)="back()"><mat-icon>arrow_back</mat-icon> {{ 'Volver' | t }}</button>
   <p class="crumbs"><a routerLink="/pasajero/viajes">{{ 'Buscar viajes' | t }}</a> › {{ t.origin }} › {{ t.destination }}</p>
   <h1>{{ 'Detalle del viaje' | t }}</h1>
 
@@ -9,6 +10,21 @@
           <h2>{{ t.origin }} → {{ t.destination }}</h2>
           <app-status-badge [status]="t.status" />
         </div>
+
+        @if (profile(); as p) {
+          <div class="rep">
+            <span class="rep__star">★</span>
+            <div>
+              @if (p.totalRatings > 0) {
+                <b>{{ p.averageRating | number: '1.1-1' }}</b>
+                <small>{{ 'Reputación del conductor' | t }} · {{ p.totalRatings }} {{ 'calificaciones' | t }} · {{ p.completedTrips }} {{ 'viajes realizados' | t }}</small>
+              } @else {
+                <b>{{ 'Sin calificaciones todavía' | t }}</b>
+                <small>{{ 'Reputación del conductor' | t }} · {{ p.completedTrips }} {{ 'viajes realizados' | t }}</small>
+              }
+            </div>
+          </div>
+        }
 
         <ol class="timeline">
           <li class="first"><b>{{ t.origin }}</b><small>{{ 'Salida ·' | t }} {{ fmtTime(t.departureTime) }}</small></li>
@@ -53,7 +69,7 @@
         <div>
           <h2>{{ t.driverName }}</h2>
           @if (profile(); as p) {
-            <small>★ {{ p.ratingLabel }} · {{ p.totalRatings }} {{ 'calificaciones' | t }}</small>
+            <small>★ {{ p.totalRatings > 0 ? (p.averageRating | number: '1.1-1') : ('Sin calificaciones todavía' | t) }} · {{ p.totalRatings }} {{ 'calificaciones' | t }}</small>
           }
         </div>
       </div>
