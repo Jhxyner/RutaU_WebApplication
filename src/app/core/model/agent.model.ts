@@ -10,7 +10,9 @@ export interface AgentTrip {
   pricePerSeat: number;
 }
 
-export type AgentActionType = 'PUBLISH_TRIP' | 'ACCEPT_REQUEST' | 'REJECT_REQUEST';
+export type AgentActionType =
+  | 'PUBLISH_TRIP' | 'ACCEPT_REQUEST' | 'REJECT_REQUEST' | 'REQUEST_SEAT'
+  | 'CANCEL_SEAT' | 'CANCEL_TRIP' | 'COMPLETE_TRIP' | 'RATE' | 'VEHICLE' | 'REPORT';
 export type AgentActionStatus = 'CONFIRMATION_REQUIRED' | 'DONE' | 'MISSING_DATA' | 'AMBIGUOUS' | 'NOT_FOUND' | 'ERROR';
 
 /** Resultado de una acción del agente (US24). */
@@ -50,4 +52,10 @@ export interface ChatMessage {
 
     /** El mensaje de voz se está procesando (todavía no llega lo que dijiste). */
   pending?: boolean;
+}
+
+/** Saludo con contexto al abrir el asistente (GET /agent/welcome). */
+export interface AgentWelcome {
+  message: string;
+  suggestions: string[];
 }

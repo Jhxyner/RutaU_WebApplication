@@ -8,7 +8,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { AgentActionStatus, AgentChatResponse, ChatMessage } from '../../../core/model/agent.model';
+import { AgentAction, AgentActionStatus, AgentActionType, AgentChatResponse, AgentTrip, AgentWelcome, ChatMessage } from '../../../core/model/agent.model';
 import { AgentService } from '../../../core/services/agent.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { TPipe, tr } from '../../../core/i18n';
@@ -18,15 +18,37 @@ interface Capability { icon: string; title: string; example: string; }
 /** Qué puede hacer el agente según el rol (panel "¿Qué puedo hacer por ti?"). */
 const USER_CAPS: Capability[] = [
   { icon: 'search', title: 'Buscar viajes', example: '¿Hay viajes de San Borja a la UPC mañana en la mañana?' },
-  { icon: 'schedule', title: 'Recomendar horario', example: '¿A qué hora me conviene publicar desde Surco?' },
-  { icon: 'trending_up', title: 'Rutas más pedidas', example: 'Resúmeme las rutas más pedidas de esta semana' },
+  { icon: 'event_seat', title: 'Pedir un asiento', example: 'Pide un asiento en el viaje a UPC Villa de mañana' },
+  { icon: 'today', title: 'Mis viajes y solicitudes', example: '¿Qué tengo mañana? ¿Me aceptaron?' },
   { icon: 'add_road', title: 'Publicar un viaje', example: 'Publica un viaje de Surco a la UPC mañana a las 7am con 3 asientos a 5 soles' },
   { icon: 'how_to_reg', title: 'Responder solicitudes', example: '¿Qué solicitudes tengo pendientes?' },
+  { icon: 'event_busy', title: 'Cancelar', example: 'Cancela mi solicitud del viaje a UPC Villa porque ya no voy' },
+  { icon: 'task_alt', title: 'Marcar viaje realizado', example: 'Marca como realizado mi viaje de hoy' },
+  { icon: 'star', title: 'Calificar', example: 'Califica a Lucía con 5 estrellas, muy puntual' },
+  { icon: 'directions_car', title: 'Mi vehículo', example: 'Registra mi auto Toyota Yaris rojo, placa ABC-123, 3 asientos' },
+  { icon: 'workspace_premium', title: 'Reputación', example: '¿Cuál es mi reputación?' },
+  { icon: 'notifications', title: 'Novedades', example: '¿Tengo notificaciones nuevas?' },
+  { icon: 'schedule', title: 'Recomendar horario', example: '¿A qué hora me conviene publicar desde Surco?' },
+  { icon: 'help', title: 'Dudas sobre RutaU', example: '¿Qué pasa si cancelo un viaje con pasajeros?' },
 ];
 const ADMIN_CAPS: Capability[] = [
   { icon: 'trending_up', title: 'Rutas más pedidas', example: 'Resúmeme las rutas más pedidas de esta semana' },
   { icon: 'schedule', title: 'Horarios con más demanda', example: '¿Qué horarios tienen más demanda en la universidad?' },
+  { icon: 'help', title: 'Dudas sobre RutaU', example: '¿Cómo funciona la moderación de reportes?' },
 ];
+
+/** A qué pantalla llevar después de una acción hecha. */
+const LINKS: Partial<Record<AgentActionType, { route: string; label: string }>> = {
+  PUBLISH_TRIP: { route: '/conductor/viajes', label: 'Ver en Mis viajes' },
+  ACCEPT_REQUEST: { route: '/conductor/viajes', label: 'Ver en Mis viajes' },
+  REJECT_REQUEST: { route: '/conductor/viajes', label: 'Ver en Mis viajes' },
+  CANCEL_TRIP: { route: '/conductor/viajes', label: 'Ver en Mis viajes' },
+  COMPLETE_TRIP: { route: '/cuenta/historial', label: 'Ver en Historial' },
+  REQUEST_SEAT: { route: '/pasajero/solicitudes', label: 'Ver en Mis solicitudes' },
+  CANCEL_SEAT: { route: '/pasajero/solicitudes', label: 'Ver en Mis solicitudes' },
+  RATE: { route: '/cuenta/historial', label: 'Ver en Historial' },
+  VEHICLE: { route: '/conductor/vehiculo', label: 'Ver Mi vehículo' },
+};
 
 /** Texto de cada estado de una acción (US24). */
 const STATUS: Record<AgentActionStatus, string> = {
@@ -55,7 +77,10 @@ export class Assistant {
   readonly sending = signal(false);
   /** Voz: true mientras se graba el micrófono. */
   readonly recording = signal(false);
-  readonly caps = computed(() => (this.auth.isAdmin() ? ADMIN_CAPS : USER_CAPS));
+  readonly isAdmin = computed(() => this.auth.isAdmin());
+  readonly caps = computed(() => (this.isAdmin() ? ADMIN_CAPS : USER_CAPS));
+  /** Saludo con contexto que trae la API (null mientras carga o si falla). */
+  readonly welcome = signal<AgentWelcome | null>(null);
 
   readonly form = this.fb.nonNullable.group({
     message: ['', [Validators.required, Validators.maxLength(1000)]],
@@ -75,6 +100,8 @@ export class Assistant {
         if (el) el.scrollTop = el.scrollHeight;
       });
     });
+    // Saludo personalizado solo si la conversación está vacía
+    if (this.messages().length === 0) this.loadWelcome();
     // Al salir de la pantalla: detiene el audio y el micrófono
     inject(DestroyRef).onDestroy(() => {
       this.player?.pause();
@@ -99,6 +126,16 @@ export class Assistant {
   /** Envía el ejemplo de una sugerencia, traducido al idioma actual. */
   ask(c: Capability) {
     this.send(tr(c.example));
+  }
+
+  /** Botón de la tarjeta: pide el asiento por el asistente (luego se confirma con el botón). */
+  requestSeat(t: AgentTrip) {
+    this.send(`${tr('Solicita un asiento en el viaje')} #${t.id}: ${t.origin} → ${t.destination}, ${t.departure}`);
+  }
+
+  /** Enlace a la pantalla relacionada cuando la acción ya se hizo. */
+  actionLink(a: AgentAction) {
+    return a.status === 'DONE' ? (LINKS[a.type] ?? null) : null;
   }
 
   /** US24: Confirmar/Cancelar llaman directo a la API, sin pasar por el modelo. */
@@ -146,7 +183,7 @@ export class Assistant {
     }
   }
 
-    private sendVoice(blob: Blob) {
+  private sendVoice(blob: Blob) {
     this.sending.set(true);
     // Tu burbuja aparece de inmediato; luego se reemplaza por lo que dijiste
     this.messages.update((list) => [...list, { from: 'user', text: tr('Mensaje de voz…'), voice: true, pending: true }]);
@@ -197,9 +234,19 @@ export class Assistant {
     return STATUS[s];
   }
 
+  private loadWelcome() {
+    this.agent.welcome().subscribe({
+      next: (w) => this.welcome.set(w),
+      error: () => this.welcome.set(null),
+    });
+  }
+
   newChat() {
     this.agent.reset().subscribe({
-      next: () => this.messages.set([]),
+      next: () => {
+        this.messages.set([]);
+        this.loadWelcome();
+      },
       error: (e) => this.snack.open(e.error?.message ?? tr('No se pudo reiniciar la conversación'), tr('Cerrar'), { duration: 4000 }),
     });
   }

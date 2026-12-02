@@ -1,7 +1,7 @@
 import { inject, Service, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
-import { AgentChatResponse, AgentVoiceResponse, ChatMessage } from '../model/agent.model';
+import { AgentChatResponse, AgentVoiceResponse, AgentWelcome, ChatMessage } from '../model/agent.model';
 
 @Service()
 export class AgentService {
@@ -21,6 +21,11 @@ export class AgentService {
     const form = new FormData();
     form.append('audio', audio, `voz.${ext}`);
     return this.http.post<AgentVoiceResponse>(`${this.api}/voice`, form);
+  }
+
+  /** Saludo con contexto: solicitudes por responder, próximo viaje, novedades y sugerencias. */
+  welcome() {
+    return this.http.get<AgentWelcome>(`${this.api}/welcome`);
   }
 
   /** Nueva conversación: borra la memoria del agente en la API. */
