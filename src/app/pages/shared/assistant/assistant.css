@@ -21,9 +21,15 @@
 .play { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; border: 1px solid var(--line); background: var(--card); color: var(--primary); border-radius: 999px; padding: 4px 12px; font: 600 13px var(--font-body); cursor: pointer; }
 .play mat-icon { font-size: 18px; width: 18px; height: 18px; }
 .trips { display: grid; gap: 8px; margin-top: 10px; }
-.trip { display: flex; flex-direction: column; gap: 2px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; text-decoration: none; color: var(--ink); }
+.trip { display: flex; flex-direction: column; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; color: var(--ink); }
 .trip:hover { border-color: var(--primary); }
+.trip a { display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: inherit; }
 .trip small { color: var(--muted); }
+.mini { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--primary); background: var(--primary-soft); color: var(--primary); border-radius: 999px; padding: 4px 12px; font: 600 13px var(--font-body); cursor: pointer; }
+.mini:disabled { opacity: .5; cursor: default; }
+.mini mat-icon, .go mat-icon { font-size: 16px; width: 16px; height: 16px; }
+.go { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; color: var(--primary); font-weight: 600; font-size: 13px; text-decoration: none; }
+.help { max-height: min(70vh, 640px); overflow-y: auto; }
 .action { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; background: var(--warning-soft); border-radius: 12px; padding: 10px 12px; }
 .action.done { background: var(--success-soft); }
 .action.bad { background: var(--error-soft); }
