@@ -1,0 +1,33 @@
+# CI de RutaU Web Application (Angular)
+# Cada push o Pull Request a main/develop instala dependencias y genera el build de producción.
+# El despliegue (CD) lo hace Netlify automáticamente cuando main cambia (netlify.toml).
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Build de producción
+        run: npm run build
+
+      - name: Guardar el build como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: rutau-web-dist
+          path: dist/
